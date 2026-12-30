@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Owner - Crafting Lover 1</title>
+<style>
+ body{margin:0;font-family:Georgia,serif;background:#fff7f8;color:#4a3b3f}
+ header{padding:14px 16px;background:#fde4ea;display:flex;justify-content:space-between}
+ .box{background:#fff;border-radius:16px;padding:14px;margin:12px;box-shadow:0 2px 8px #0001}
+ input,select{padding:9px;border-radius:10px;border:1px solid #e0b8c4;margin:4px 0;width:100%;box-sizing:border-box}
+ button{border:0;border-radius:20px;padding:9px 16px;background:#e58ba3;color:#fff;margin:3px}
+ button.alt{background:#fff;color:#c4577a;border:1px solid #e58ba3}
+ .urgent{border-left:6px solid #d33}
+ #app{display:none}
+</style>
+</head>
+<body>
+<div id="login" class="box">
+ <h2>Owner login</h2>
+ <input id="em" type="email" placeholder="Email">
+ <input id="pw" type="password" placeholder="Password">
+ <button onclick="login()">Log in</button>
+ <p id="err" style="color:#d33"></p>
+</div>
+<div id="app">
+<header><b>Crafting Lover 1 - Owner</b><button class="alt" onclick="auth.signOut()">Log out</button></header>
+<div class="box"><h3>Orders</h3><div id="orders"></div></div>
+<div class="box"><h3>Add a product</h3>
+ <input id="pn" placeholder="Name"><input id="pp" type="number" placeholder="Price in euro">
+ <input id="ps" type="number" placeholder="How many in stock"><input id="pi" placeholder="Picture link (optional)">
+ <button onclick="addP()">Add</button></div>
+<div class="box"><h3>My products</h3><div id="prods"></div></div>
+<div class="box"><h3>Settings</h3>
+ <label>Last delivery hour (24h, for example 18)</label><input id="s_cut" type="number">
+ <label>Urgent if needed within (hours)</label><input id="s_urg" type="number">
+ <label>Shop address</label><input id="s_addr">
+ <label>Instagram link</label><input id="s_ig">
+ <label>Delivery area (neighbourhoods, comma separated)</label><input id="s_area">
+ <button onclick="saveS()">Save settings</button></div>
+</div>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script>
+firebase.initializeApp({apiKey:"AIzaSyBf9Xn6bndmdhLR1unRI1NL2SgAecXyBIA",authDomain:"craftinglover1.firebaseapp.com",projectId:"craftinglover1",storageBucket:"craftinglover1.firebasestorage.app",messagingSenderId:"67734261160",appId:"1:67734261160:web:30895da49eeec802a3a19d"});
+const auth=firebase.auth(),db=firebase.firestore();
+function login(){auth.signInWithEmailAndPassword(em.value,pw.value).catch(e=>err.textContent='Wrong email or password');}
+auth.onAuthStateChanged(u=>{login_.style.display=u?'none':'block';app.style.display=u?'block':'none';if(u)start();});
+const login_=document.getElementById('login');
+function addP(){db.collection('products').add({name:pn.value,price:+pp.value,stock:+ps.value,img:pi.value,soldOut:false});pn.value=pp.value=ps.value=pi.value='';}
+function start(){
+ db.collection('products').onSnapshot(s=>{prods.innerHTML=s.docs.map(d=>{const p=d.data();return `<div class="box"><b>${p.name}</b> - \u20ac${p.price}<br>Stock: <input type="number" value="${p.stock}" onchange="setStock('${d.id}',this.value)"><button class="alt" onclick="sold('${d.id}',${!p.soldOut})">${p.soldOut?'Back in stock':'Sold out'}</button><button class="alt" onclick="delP('${d.id}')">Delete</button></div>`}).join('')});
+ db.collection('orders').orderBy('when').onSnapshot(s=>{const hrs=+(s_urg.value||6);const list=s.docs.map(d=>({id:d.id,...d.data()}));
+  list.sort((a,b)=>(b.urgent||0)-(a.urgent||0)||a.when-b.when);
+  orders.innerHTML=list.map(o=>`<div class="box ${o.urgent?'urgent':''}"><b>#${o.number}</b> ${o.urgent?'URGENT':''}<br>${new Date(o.when).toLocaleString()}<br>${o.items||''}<br>Total \u20ac${o.total} - ${o.paid?'Paid':'Unpaid'}<br>Status: ${o.status||'new'}<br><button onclick="st('${o.id}','accepted')">Accept</button><button class="alt" onclick="st('${o.id}','declined')">Decline</button><button onclick="st('${o.id}','making')">Starting your order</button><button onclick="st('${o.id}','picked up')">Bought / picked up</button></div>`).join('')||'No orders yet'});
+ db.collection('settings').doc('main').get().then(d=>{const s=d.data()||{};s_cut.value=s.cutoff||18;s_urg.value=s.urgentHours||6;s_addr.value=s.address||'';s_ig.value=s.instagram||'';s_area.value=s.area||'';});
+}
+function setStock(id,v){db.collection('products').doc(id).update({stock:+v,soldOut:+v===0});}
+function sold(id,v){db.collection('products').doc(id).update({soldOut:v});}
+function delP(id){if(confirm('Delete this product?'))db.collection('products').doc(id).delete();}
+function st(id,s){db.collection('orders').doc(id).update({status:s});}
+function saveS(){db.collection('settings').doc('main').set({cutoff:+s_cut.value,urgentHours:+s_urg.value,address:s_addr.value,instagram:s_ig.value,area:s_area.value});alert('Saved!');}
+</script>
+</body>
+</html>

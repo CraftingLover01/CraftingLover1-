@@ -44,6 +44,7 @@
  <p id=items></p>
  <p><b id=ctot>€0.00</b></p>
  <input id=nm><input id=ph type=tel>
+ <label id=ptl></label><input id=pt type=datetime-local>
  <select id=how onchange=howCh()><option value=p></option><option value=d></option></select>
  <input id=ad style=display:none>
  <p id=hn></p>
@@ -71,7 +72,7 @@ function hide(i){$(i).style.display='none'}
 function goIG(){location.href=IG}
 function draw(){var t=T[L];
  ['hello:hi','bt:bt','l1:l1','l2:l2','l3:l3','ot:ct','igt:ig','addb:addb','sendb:send'].forEach(function(p){var a=p.split(':');$(a[0]).textContent=t[a[1]]});
- $('nm').placeholder=t.nm;$('ph').placeholder=t.ph;$('ad').placeholder=t.ad;
+ $('ptl').textContent=L==='it'?'Quando? Scegli giorno e ora':'When? Pick a day and time';$('nm').placeholder=t.nm;$('ph').placeholder=t.ph;$('ad').placeholder=t.ad;
  var h=[t.how1,t.how2];document.querySelectorAll('#how option').forEach(function(o,i){o.textContent=h[i]});
  var p=[t.on,t.cash,t.card];document.querySelectorAll('#pay option').forEach(function(o,i){o.textContent=p[i]});
  $('shop').innerHTML=list().map(function(p){var pic=p.img?'<img alt=x src='+Q+p.img+Q+'>':'<div class=ph></div>';var btn=p.soldOut?t.sold:'<button data-id='+p.id+' onclick=add(this.dataset.id)>+</button>';return '<div class=card>'+pic+'<b>'+p.name+'</b><br>€'+p.price+'<br>'+btn+'</div>'}).join('');
@@ -88,10 +89,11 @@ function howCh(){var t=T[L],d=$('how').value==='d',pv=$('pay').value;
 function doSend(){var t=T[L],o=ren(),nm=$('nm').value.trim(),ph=$('ph').value.trim(),d=$('how').value==='d',ad=$('ad').value.trim(),pv=$('pay').value;
  if(!o.txt){alert(t.empty);return}
  if(!nm||!ph){alert(t.need);return}
+ if(!$('pt').value){alert(L==='it'?'Scegli giorno e ora.':'Please pick a day and time.');return}
  if(d&&!ad){alert(t.needad);return}
  if(d&&late()){$('cardt').textContent=t.late;show('cardpop');return}
  var num=Math.floor(1000+Math.random()*9000);
- var info=o.txt+' | '+nm+' '+ph+' | '+(d?'Delivery: '+ad:'Pickup')+' | '+pv;
+ var info=o.txt+' | When: '+$('pt').value.replace('T',' ')+' | '+nm+' '+ph+' | '+(d?'Delivery: '+ad:'Pickup')+' | '+pv;
  db.collection('orders').add({number:num,when:Date.now(),items:info,total:+o.total.toFixed(2),paid:false,status:'new',urgent:false}).then(function(){cart={};extra=null;ren();$('cardt').textContent=t.thanks+num;show('cardpop')}).catch(function(){alert(t.fail)});}
 db.collection('products').onSnapshot(function(s){products=s.docs.map(function(d){var x=d.data();x.id=d.id;return x});draw()},function(){});
 db.collection('settings').doc('main').get().then(function(d){var s=d.data();if(s){CUTOFF=s.cutoff||18;ADDR=s.address||'';if(s.instagram)IG=s.instagram}draw()}).catch(function(){});

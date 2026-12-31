@@ -4,6 +4,7 @@
 <meta charset='utf-8'>
 <meta name='viewport' content='width=device-width,initial-scale=1'>
 <title>Owner - Crafting Lover 1</title>
+<link rel=stylesheet href='https://unpkg.com/leaflet@1.9.4/dist/leaflet.css'>
 <style>
  body{margin:0;font-family:Georgia,serif;background:#fff7f8;color:#4a3b3f}
  header{padding:14px 16px;background:#fde4ea;display:flex;justify-content:space-between;align-items:center}
@@ -30,6 +31,7 @@
  <button onclick=tab('cal')>Calendar</button>
  <button onclick=tab('ord')>Orders</button>
  <button onclick=tab('add')>Add product</button>
+ <button onclick=tab('cus')>Customers</button>
  <button onclick=tab('set')>Settings</button>
 </nav>
 <div id=t_cal class=sec><div id=cal_list></div></div>
@@ -49,13 +51,15 @@
  <div class=box><h3>My products</h3></div>
  <div id=prods></div>
 </div>
+<script src='https://unpkg.com/leaflet@1.9.4/dist/leaflet.js'></script>
+<div id=t_cus class=sec><div id=cus_list></div></div>
 <div id=t_set class=sec>
  <div class=box><h3>Settings</h3>
   <label>Last delivery hour (24h, for example 18)</label><input id=s_cut type=number>
   <label>Urgent if needed within (hours)</label><input id=s_urg type=number>
   <label>Shop address</label><input id=s_addr>
   <label>Instagram link</label><input id=s_ig>
-  <label>Delivery area (neighbourhoods, comma separated)</label><input id=s_area>
+  <label>Delivery area: drag the map, tap to move the circle centre, and set the size</label><div id=map style='height:300px;border-radius:12px'></div><label>Radius: <span id=rad_t>5</span> km</label><input id=s_rad type=range min=1 max=30 value=5 oninput=circ()><input id=s_area type=hidden>
   <button onclick=saveS()>Save settings</button>
  </div>
 </div>
@@ -69,7 +73,7 @@ var auth=firebase.auth(),db=firebase.firestore(),ORD=[],started=false;
 function $(i){return document.getElementById(i)}
 function doLogin(){auth.signInWithEmailAndPassword($('em').value,$('pw').value).catch(function(){$('err').textContent='Wrong email or password'})}
 auth.onAuthStateChanged(function(u){$('login').style.display=u?'none':'block';$('app').style.display=u?'block':'none';if(u&&!started){started=true;start();tab('cal')}});
-function tab(n){['cal','ord','add','set'].forEach(function(x){$('t_'+x).style.display=x===n?'block':'none'})}
+function tab(n){if(n==='set')setTimeout(initMap,50);['cal','ord','add','cus','set'].forEach(function(x){$('t_'+x).style.display=x===n?'block':'none'})}
 function isOld(o){return o.status==='declined'||o.status==='done'}
 function card(o,old){var d=o.pickup?new Date(o.pickup).toLocaleString():'No time set';var b='';
  if(!old){b='<button data-id='+o.id+' data-s=accepted onclick=st(this)>Accept</button><button class=alt data-id='+o.id+' data-s=declined onclick=st(this)>Decline</button><button data-id='+o.id+' data-s=making onclick=st(this)>Starting your order</button><button data-id='+o.id+' data-s=done onclick=st(this)>Bought / picked up</button>'}
@@ -84,7 +88,9 @@ function draw(){
  $('old_list').innerHTML=old.map(function(o){return card(o,true)}).join('')||'<div class=box>Nothing here</div>';
  var days={};act.forEach(function(o){var k=o.pickup?new Date(o.pickup).toDateString():'No time set';(days[k]=days[k]||[]).push(o)});
  $('cal_list').innerHTML=Object.keys(days).map(function(k){var f=days[k][0];var tag='';if(f.pickup){var n=Math.round((new Date(f.pickup).setHours(0,0,0,0)-new Date().setHours(0,0,0,0))/86400000);tag=n===0?' (today)':n===1?' (tomorrow)':n>1?' (in '+n+' days)':' (past)'}
-  return '<div class=box><h3>'+k+tag+'</h3>'+days[k].map(function(o){return '<p><b>'+(o.pickup?new Date(o.pickup).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}):'')+'</b> #'+o.number+' '+(o.items||'')+'</p>'}).join('')+'</div>'}).join('')||'<div class=box>Nothing planned yet</div>'}
+  return '<div class=box><h3>'+k+tag+'</h3>'+days[k].map(function(o){return '<p><b>'+(o.pickup?new Date(o.pickup).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}):'')+'</b> #'+o.number+' '+(o.items||'')+'</p>'}).join('')+'</div>'}).join('')||'<div class=box>Nothing planned yet</div>';
+ var cu={};ORD.forEach(function(o){var k=(o.name||'Unknown')+'|'+(o.contact||'');(cu[k]=cu[k]||{n:o.name||'Unknown',c:o.contact||'',o:[]}).o.push(o.number)});
+ $('cus_list').innerHTML=Object.keys(cu).map(function(k){var x=cu[k];return '<div class=box><b>'+x.n+'</b><br>'+(x.c||'No contact given')+'<br>Orders: #'+x.o.join(', #')+'</div>'}).join('')||'<div class=box>No customers yet</div>'}
 function readImg(file,cb){var r=new FileReader();r.onload=function(){var im=new Image();im.onload=function(){var m=400,s=Math.min(1,m/Math.max(im.width,im.height));var c=document.createElement('canvas');c.width=im.width*s;c.height=im.height*s;c.getContext('2d').drawImage(im,0,0,c.width,c.height);cb(c.toDataURL('image/jpeg',0.7))};im.src=r.result};r.readAsDataURL(file)}
 function saveP(img){db.collection('products').add({name:$('pn').value,price:+$('pp').value,stock:+$('ps').value,img:img||'',soldOut:false});$('pn').value=$('pp').value=$('ps').value=$('pf').value='';alert('Added!')}
 function addP(){var f=$('pf').files[0];if(f)readImg(f,saveP);else saveP('')}
@@ -93,12 +99,15 @@ function start(){
  db.collection('products').onSnapshot(function(s){$('prods').innerHTML=s.docs.map(function(d){var p=d.data(),id=d.id;
   return '<div class=box>'+(p.img?'<img class=thumb src='+String.fromCharCode(39)+p.img+String.fromCharCode(39)+'>':'<div class=thumb></div>')+'<b>'+p.name+'</b> - €'+p.price+'<br>Stock: <input type=number style=width:80px data-id='+id+' value='+p.stock+' onchange=setStock(this.dataset.id,this.value)><br>Picture: <input type=file accept=image/* data-id='+id+' onchange=chg(this)><br><button class=alt data-id='+id+' data-v='+(!p.soldOut)+' onclick=sold(this)>'+(p.soldOut?'Back in stock':'Sold out')+'</button><button class=alt data-id='+id+' onclick=delP(this.dataset.id)>Delete</button></div>'}).join('')});
  db.collection('orders').orderBy('when').onSnapshot(function(s){ORD=s.docs.map(function(d){var o=d.data();o.id=d.id;return o});draw()});
- db.collection('settings').doc('main').get().then(function(d){var s=d.data()||{};$('s_cut').value=s.cutoff||18;$('s_urg').value=s.urgentHours||6;$('s_addr').value=s.address||'';$('s_ig').value=s.instagram||'';$('s_area').value=s.area||''});
+ db.collection('settings').doc('main').get().then(function(d){var s=d.data()||{};$('s_cut').value=s.cutoff||18;$('s_urg').value=s.urgentHours||6;$('s_addr').value=s.address||'';$('s_ig').value=s.instagram||'';$('s_area').value=s.area||'';if(s.lat){LAT=s.lat;LNG=s.lng}$('s_rad').value=s.rad||5;if(MAP){MAP.setView([LAT,LNG],12);CIRC.setLatLng([LAT,LNG]);circ()}});
 }
+var MAP=null,CIRC=null,LAT=41.9,LNG=12.5;
+function initMap(){if(MAP){MAP.invalidateSize();return}MAP=L.map('map').setView([LAT,LNG],12);L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'© OpenStreetMap'}).addTo(MAP);CIRC=L.circle([LAT,LNG],{radius:5000,color:'#c4577a'}).addTo(MAP);MAP.on('click',function(e){CIRC.setLatLng(e.latlng)});circ()}
+function circ(){var r=+$('s_rad').value;$('rad_t').textContent=r;if(CIRC)CIRC.setRadius(r*1000)}
 function setStock(id,v){db.collection('products').doc(id).update({stock:+v,soldOut:+v===0})}
 function sold(el){db.collection('products').doc(el.dataset.id).update({soldOut:el.dataset.v==='true'})}
 function delP(id){if(confirm('Delete this product?'))db.collection('products').doc(id).delete()}
-function saveS(){db.collection('settings').doc('main').set({cutoff:+$('s_cut').value,urgentHours:+$('s_urg').value,address:$('s_addr').value,instagram:$('s_ig').value,area:$('s_area').value});alert('Saved!')}
+function saveS(){db.collection('settings').doc('main').set({cutoff:+$('s_cut').value,urgentHours:+$('s_urg').value,address:$('s_addr').value,instagram:$('s_ig').value,area:$('s_area').value,lat:CIRC?CIRC.getLatLng().lat:LAT,lng:CIRC?CIRC.getLatLng().lng:LNG,rad:+$('s_rad').value});alert('Saved!')}
 </script>
 </body>
 </html>

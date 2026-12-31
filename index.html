@@ -94,7 +94,7 @@ function doSend(){var t=T[L],o=ren(),nm=$('nm').value.trim(),ph=$('ph').value.tr
  if(d&&late()){$('cardt').textContent=t.late;show('cardpop');return}
  var num=Math.floor(1000+Math.random()*9000);
  var info=o.txt+' | When: '+$('pt').value.replace('T',' ')+' | '+nm+' '+ph+' | '+(d?'Delivery: '+ad:'Pickup')+' | '+pv;
- db.collection('orders').add({number:num,when:Date.now(),items:info,total:+o.total.toFixed(2),paid:false,status:'new',urgent:false}).then(function(){cart={};extra=null;ren();$('cardt').textContent=t.thanks+num;show('cardpop')}).catch(function(){alert(t.fail)});}
+ db.collection('orders').add({number:num,when:Date.now(),pickup:new Date($('pt').value).getTime(),items:info,total:+o.total.toFixed(2),paid:false,status:'new',urgent:false}).then(function(){cart={};extra=null;ren();$('cardt').textContent=t.thanks+num;show('cardpop')}).catch(function(){alert(t.fail)});}
 db.collection('products').onSnapshot(function(s){products=s.docs.map(function(d){var x=d.data();x.id=d.id;return x});draw()},function(){});
 db.collection('settings').doc('main').get().then(function(d){var s=d.data();if(s){CUTOFF=s.cutoff||18;ADDR=s.address||'';if(s.instagram)IG=s.instagram}draw()}).catch(function(){});
 draw();

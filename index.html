@@ -30,6 +30,7 @@
 </div>
 <header><h1>Crafting Lover 1</h1><button class=alt onclick=show('igpop')>Instagram</button></header>
 <div class=box id=hello></div>
+<div class=box id=status style=display:none></div>
 <div class=grid id=shop></div>
 <div class=box>
  <h3 id=bt></h3>
@@ -89,6 +90,7 @@ function late(){var h=new Date().getHours();return h>=CUTOFF||h<7}
 function howCh(){var t=T[L],d=$('how').value==='d',pv=$('pay').value;
  $('ad').style.display=d?'block':'none';showMap(d);$('hn').textContent=d?t.dn:t.pu+ADDR;
  $('pn').textContent=pv==='card'?t.cardn:pv==='cash'?t.cashn:t.onn;}
+function viewOrder(){var id=new URLSearchParams(location.search).get('o');if(!id)return;var st=$('status');st.style.display='block';db.collection('orders').doc(id).onSnapshot(function(d){var o=d.data();if(!o){st.textContent='Order not found';return}var url=location.origin+location.pathname+'?o='+id;var lab={new:'Waiting for the shop to accept',accepted:'Accepted!',making:'Being made with love',declined:'Sorry, the shop could not take this order',done:'Picked up. Thank you!'};st.innerHTML='<h3>Order #'+o.number+'</h3><p><b>'+(lab[o.status]||o.status)+'</b></p><p>'+o.items+'</p><p>Total €'+o.total+'</p>'+(o.status==='accepted'||o.status==='making'||o.status==='done'?'<p>Show this at pickup:</p><img alt=QR width=200 height=200 src=https://api.qrserver.com/v1/create-qr-code/?size=200x200&data='+encodeURIComponent(url)+'>':'')+'<p><a href='+location.pathname+'>Back to shop</a></p>'},function(){st.textContent='Could not load order'})}
 function showMap(d){var m=$('dmap');if(!d||DLAT===null){m.style.display='none';return}m.style.display='block';if(!DMAP){DMAP=L.map('dmap').setView([DLAT,DLNG],11);L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'© OpenStreetMap'}).addTo(DMAP);L.circle([DLAT,DLNG],{radius:DRAD*1000,color:'#c4577a'}).addTo(DMAP)}DMAP.invalidateSize()}
 function doSend(){var t=T[L],o=ren(),nm=$('nm').value.trim(),ph=$('ph').value.trim(),d=$('how').value==='d',ad=$('ad').value.trim(),pv=$('pay').value;
  if(!o.txt){alert(t.empty);return}
@@ -99,9 +101,9 @@ function doSend(){var t=T[L],o=ren(),nm=$('nm').value.trim(),ph=$('ph').value.tr
  if(d&&late()){$('cardt').textContent=t.late;show('cardpop');return}
  var num=Math.floor(1000+Math.random()*9000);
  var info=o.txt+' | When: '+$('pt').value.replace('T',' ')+' | '+nm+' '+ph+' | '+(d?'Delivery: '+ad:'Pickup')+' | '+pv;
- db.collection('orders').add({number:num,when:Date.now(),pickup:new Date($('pt').value).getTime(),name:nm,contact:ph,items:info,total:+o.total.toFixed(2),paid:false,status:'new',urgent:false}).then(function(){cart={};extra=null;ren();$('cardt').textContent=t.thanks+num;show('cardpop')}).catch(function(){alert(t.fail)});}
+ db.collection('orders').add({number:num,when:Date.now(),pickup:new Date($('pt').value).getTime(),name:nm,contact:ph,items:info,total:+o.total.toFixed(2),paid:false,status:'new',urgent:false}).then(function(ref){cart={};extra=null;ren();location.href='?o='+ref.id}).catch(function(){alert(t.fail)});}
 db.collection('products').onSnapshot(function(s){products=s.docs.map(function(d){var x=d.data();x.id=d.id;return x});draw()},function(){});
-db.collection('settings').doc('main').get().then(function(d){var s=d.data();if(s){CUTOFF=s.cutoff||18;ADDR=s.address||'';if(s.lat){DLAT=s.lat;DLNG=s.lng;DRAD=s.rad||5}if(s.instagram)IG=s.instagram}draw()}).catch(function(){});
+db.collection('settings').doc('main').get().then(function(d){viewOrder();var s=d.data();if(s){CUTOFF=s.cutoff||18;ADDR=s.address||'';if(s.lat){DLAT=s.lat;DLNG=s.lng;DRAD=s.rad||5}if(s.instagram)IG=s.instagram}draw()}).catch(function(){});
 draw();
 </script>
 </body>

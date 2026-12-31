@@ -1,66 +1,104 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang='en'>
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta charset='utf-8'>
+<meta name='viewport' content='width=device-width,initial-scale=1'>
 <title>Owner - Crafting Lover 1</title>
 <style>
  body{margin:0;font-family:Georgia,serif;background:#fff7f8;color:#4a3b3f}
- header{padding:14px 16px;background:#fde4ea;display:flex;justify-content:space-between}
+ header{padding:14px 16px;background:#fde4ea;display:flex;justify-content:space-between;align-items:center}
+ nav{display:flex;flex-wrap:wrap;padding:6px}
  .box{background:#fff;border-radius:16px;padding:14px;margin:12px;box-shadow:0 2px 8px #0001}
- input,select{padding:9px;border-radius:10px;border:1px solid #e0b8c4;margin:4px 0;width:100%;box-sizing:border-box}
- button{border:0;border-radius:20px;padding:9px 16px;background:#e58ba3;color:#fff;margin:3px}
+ input,select{padding:9px;border-radius:10px;border:1px solid #e0b8c4;margin:4px 0;width:100%;box-sizing:border-box;font-size:15px}
+ button{border:0;border-radius:20px;padding:9px 16px;background:#e58ba3;color:#fff;margin:3px;font-size:15px}
  button.alt{background:#fff;color:#c4577a;border:1px solid #e58ba3}
- .urgent{border-left:6px solid #d33}
- #app{display:none}
+ .sec{display:none}
+ .thumb{width:70px;height:70px;border-radius:10px;object-fit:cover;background:#f4d3dc;float:right}
 </style>
 </head>
 <body>
-<div id="login" class="box">
+<div id=login class=box>
  <h2>Owner login</h2>
- <input id="em" type="email" placeholder="Email">
- <input id="pw" type="password" placeholder="Password">
- <button onclick="login()">Log in</button>
- <p id="err" style="color:#d33"></p>
+ <input id=em type=email placeholder='Email'>
+ <input id=pw type=password placeholder='Password'>
+ <button onclick=doLogin()>Log in</button>
+ <p id=err style='color:#d33'></p>
 </div>
-<div id="app">
-<header><b>Crafting Lover 1 - Owner</b><button class="alt" onclick="auth.signOut()">Log out</button></header>
-<div class="box"><h3>Orders</h3><div id="orders"></div></div>
-<div class="box"><h3>Add a product</h3>
- <input id="pn" placeholder="Name"><input id="pp" type="number" placeholder="Price in euro">
- <input id="ps" type="number" placeholder="How many in stock"><input id="pi" placeholder="Picture link (optional)">
- <button onclick="addP()">Add</button></div>
-<div class="box"><h3>My products</h3><div id="prods"></div></div>
-<div class="box"><h3>Settings</h3>
- <label>Last delivery hour (24h, for example 18)</label><input id="s_cut" type="number">
- <label>Urgent if needed within (hours)</label><input id="s_urg" type="number">
- <label>Shop address</label><input id="s_addr">
- <label>Instagram link</label><input id="s_ig">
- <label>Delivery area (neighbourhoods, comma separated)</label><input id="s_area">
- <button onclick="saveS()">Save settings</button></div>
+<div id=app style='display:none'>
+<header><b>Crafting Lover 1 - Owner</b><button class=alt onclick='auth.signOut()'>Log out</button></header>
+<nav>
+ <button onclick=tab('cal')>Calendar</button>
+ <button onclick=tab('ord')>Orders</button>
+ <button onclick=tab('add')>Add product</button>
+ <button onclick=tab('set')>Settings</button>
+</nav>
+<div id=t_cal class=sec><div id=cal_list></div></div>
+<div id=t_ord class=sec>
+ <div class=box><h3>New and active orders</h3></div><div id=ord_list></div>
+ <div class=box><h3>Old orders (declined or done)</h3></div><div id=old_list></div>
 </div>
-<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<div id=t_add class=sec>
+ <div class=box><h3>Add a product</h3>
+  <input id=pn placeholder='Name'>
+  <input id=pp type=number placeholder='Price in euro'>
+  <input id=ps type=number placeholder='How many in stock'>
+  <label>Picture (from your phone)</label>
+  <input id=pf type=file accept='image/*'>
+  <button onclick=addP()>Add</button>
+ </div>
+ <div class=box><h3>My products</h3></div>
+ <div id=prods></div>
+</div>
+<div id=t_set class=sec>
+ <div class=box><h3>Settings</h3>
+  <label>Last delivery hour (24h, for example 18)</label><input id=s_cut type=number>
+  <label>Urgent if needed within (hours)</label><input id=s_urg type=number>
+  <label>Shop address</label><input id=s_addr>
+  <label>Instagram link</label><input id=s_ig>
+  <label>Delivery area (neighbourhoods, comma separated)</label><input id=s_area>
+  <button onclick=saveS()>Save settings</button>
+ </div>
+</div>
+</div>
+<script src='https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js'></script>
+<script src='https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js'></script>
+<script src='https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js'></script>
 <script>
-firebase.initializeApp({apiKey:"AIzaSyBf9Xn6bndmdhLR1unRI1NL2SgAecXyBIA",authDomain:"craftinglover1.firebaseapp.com",projectId:"craftinglover1",storageBucket:"craftinglover1.firebasestorage.app",messagingSenderId:"67734261160",appId:"1:67734261160:web:30895da49eeec802a3a19d"});
-const auth=firebase.auth(),db=firebase.firestore();
-function login(){auth.signInWithEmailAndPassword(em.value,pw.value).catch(e=>err.textContent='Wrong email or password');}
-auth.onAuthStateChanged(u=>{login_.style.display=u?'none':'block';app.style.display=u?'block':'none';if(u)start();});
-const login_=document.getElementById('login');
-function addP(){db.collection('products').add({name:pn.value,price:+pp.value,stock:+ps.value,img:pi.value,soldOut:false});pn.value=pp.value=ps.value=pi.value='';}
+firebase.initializeApp({apiKey:'AIzaSyBf9Xn6bndmdhLR1unRI1NL2SgAecXyBIA',authDomain:'craftinglover1.firebaseapp.com',projectId:'craftinglover1',storageBucket:'craftinglover1.firebasestorage.app',messagingSenderId:'67734261160',appId:'1:67734261160:web:30895da49eeec802a3a19d'});
+var auth=firebase.auth(),db=firebase.firestore(),ORD=[],started=false;
+function $(i){return document.getElementById(i)}
+function doLogin(){auth.signInWithEmailAndPassword($('em').value,$('pw').value).catch(function(){$('err').textContent='Wrong email or password'})}
+auth.onAuthStateChanged(function(u){$('login').style.display=u?'none':'block';$('app').style.display=u?'block':'none';if(u&&!started){started=true;start();tab('cal')}});
+function tab(n){['cal','ord','add','set'].forEach(function(x){$('t_'+x).style.display=x===n?'block':'none'})}
+function isOld(o){return o.status==='declined'||o.status==='done'}
+function card(o,old){var d=o.pickup?new Date(o.pickup).toLocaleString():'No time set';var b='';
+ if(!old){b='<button data-id='+o.id+' data-s=accepted onclick=st(this)>Accept</button><button class=alt data-id='+o.id+' data-s=declined onclick=st(this)>Decline</button><button data-id='+o.id+' data-s=making onclick=st(this)>Starting your order</button><button data-id='+o.id+' data-s=done onclick=st(this)>Bought / picked up</button>'}
+ else{b='<button class=alt data-id='+o.id+' onclick=delO(this.dataset.id)>Delete</button>'}
+ return '<div class=box><b>#'+o.number+'</b> - '+(o.paid?'Paid':'Unpaid')+'<br>Pickup: '+d+'<br>'+(o.items||'')+'<br>Total €'+o.total+' - '+(o.status||'new')+'<br>'+b+'</div>'}
+function st(el){db.collection('orders').doc(el.dataset.id).update({status:el.dataset.s})}
+function delO(id){if(confirm('Delete this order for good?'))db.collection('orders').doc(id).delete()}
+function draw(){
+ var act=ORD.filter(function(o){return !isOld(o)}).sort(function(a,b){return (a.pickup||9e15)-(b.pickup||9e15)});
+ var old=ORD.filter(isOld);
+ $('ord_list').innerHTML=act.map(function(o){return card(o,false)}).join('')||'<div class=box>No orders yet</div>';
+ $('old_list').innerHTML=old.map(function(o){return card(o,true)}).join('')||'<div class=box>Nothing here</div>';
+ var days={};act.forEach(function(o){var k=o.pickup?new Date(o.pickup).toDateString():'No time set';(days[k]=days[k]||[]).push(o)});
+ $('cal_list').innerHTML=Object.keys(days).map(function(k){var f=days[k][0];var tag='';if(f.pickup){var n=Math.round((new Date(f.pickup).setHours(0,0,0,0)-new Date().setHours(0,0,0,0))/86400000);tag=n===0?' (today)':n===1?' (tomorrow)':n>1?' (in '+n+' days)':' (past)'}
+  return '<div class=box><h3>'+k+tag+'</h3>'+days[k].map(function(o){return '<p><b>'+(o.pickup?new Date(o.pickup).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}):'')+'</b> #'+o.number+' '+(o.items||'')+'</p>'}).join('')+'</div>'}).join('')||'<div class=box>Nothing planned yet</div>'}
+function readImg(file,cb){var r=new FileReader();r.onload=function(){var im=new Image();im.onload=function(){var m=400,s=Math.min(1,m/Math.max(im.width,im.height));var c=document.createElement('canvas');c.width=im.width*s;c.height=im.height*s;c.getContext('2d').drawImage(im,0,0,c.width,c.height);cb(c.toDataURL('image/jpeg',0.7))};im.src=r.result};r.readAsDataURL(file)}
+function saveP(img){db.collection('products').add({name:$('pn').value,price:+$('pp').value,stock:+$('ps').value,img:img||'',soldOut:false});$('pn').value=$('pp').value=$('ps').value=$('pf').value='';alert('Added!')}
+function addP(){var f=$('pf').files[0];if(f)readImg(f,saveP);else saveP('')}
+function chg(el){var f=el.files[0];if(!f)return;readImg(f,function(img){db.collection('products').doc(el.dataset.id).update({img:img});alert('Picture saved!')})}
 function start(){
- db.collection('products').onSnapshot(s=>{prods.innerHTML=s.docs.map(d=>{const p=d.data();return `<div class="box"><b>${p.name}</b> - \u20ac${p.price}<br>Stock: <input type="number" value="${p.stock}" onchange="setStock('${d.id}',this.value)"><button class="alt" onclick="sold('${d.id}',${!p.soldOut})">${p.soldOut?'Back in stock':'Sold out'}</button><button class="alt" onclick="delP('${d.id}')">Delete</button></div>`}).join('')});
- db.collection('orders').orderBy('when').onSnapshot(s=>{const hrs=+(s_urg.value||6);const list=s.docs.map(d=>({id:d.id,...d.data()}));
-  list.sort((a,b)=>(b.urgent||0)-(a.urgent||0)||a.when-b.when);
-  orders.innerHTML=list.map(o=>`<div class="box ${o.urgent?'urgent':''}"><b>#${o.number}</b> ${o.urgent?'URGENT':''}<br>${new Date(o.when).toLocaleString()}<br>${o.items||''}<br>Total \u20ac${o.total} - ${o.paid?'Paid':'Unpaid'}<br>Status: ${o.status||'new'}<br><button onclick="st('${o.id}','accepted')">Accept</button><button class="alt" onclick="st('${o.id}','declined')">Decline</button><button onclick="st('${o.id}','making')">Starting your order</button><button onclick="st('${o.id}','picked up')">Bought / picked up</button></div>`).join('')||'No orders yet'});
- db.collection('settings').doc('main').get().then(d=>{const s=d.data()||{};s_cut.value=s.cutoff||18;s_urg.value=s.urgentHours||6;s_addr.value=s.address||'';s_ig.value=s.instagram||'';s_area.value=s.area||'';});
+ db.collection('products').onSnapshot(function(s){$('prods').innerHTML=s.docs.map(function(d){var p=d.data(),id=d.id;
+  return '<div class=box>'+(p.img?'<img class=thumb src='+String.fromCharCode(39)+p.img+String.fromCharCode(39)+'>':'<div class=thumb></div>')+'<b>'+p.name+'</b> - €'+p.price+'<br>Stock: <input type=number style=width:80px data-id='+id+' value='+p.stock+' onchange=setStock(this.dataset.id,this.value)><br>Picture: <input type=file accept=image/* data-id='+id+' onchange=chg(this)><br><button class=alt data-id='+id+' data-v='+(!p.soldOut)+' onclick=sold(this)>'+(p.soldOut?'Back in stock':'Sold out')+'</button><button class=alt data-id='+id+' onclick=delP(this.dataset.id)>Delete</button></div>'}).join('')});
+ db.collection('orders').orderBy('when').onSnapshot(function(s){ORD=s.docs.map(function(d){var o=d.data();o.id=d.id;return o});draw()});
+ db.collection('settings').doc('main').get().then(function(d){var s=d.data()||{};$('s_cut').value=s.cutoff||18;$('s_urg').value=s.urgentHours||6;$('s_addr').value=s.address||'';$('s_ig').value=s.instagram||'';$('s_area').value=s.area||''});
 }
-function setStock(id,v){db.collection('products').doc(id).update({stock:+v,soldOut:+v===0});}
-function sold(id,v){db.collection('products').doc(id).update({soldOut:v});}
-function delP(id){if(confirm('Delete this product?'))db.collection('products').doc(id).delete();}
-function st(id,s){db.collection('orders').doc(id).update({status:s});}
-function saveS(){db.collection('settings').doc('main').set({cutoff:+s_cut.value,urgentHours:+s_urg.value,address:s_addr.value,instagram:s_ig.value,area:s_area.value});alert('Saved!');}
+function setStock(id,v){db.collection('products').doc(id).update({stock:+v,soldOut:+v===0})}
+function sold(el){db.collection('products').doc(el.dataset.id).update({soldOut:el.dataset.v==='true'})}
+function delP(id){if(confirm('Delete this product?'))db.collection('products').doc(id).delete()}
+function saveS(){db.collection('settings').doc('main').set({cutoff:+$('s_cut').value,urgentHours:+$('s_urg').value,address:$('s_addr').value,instagram:$('s_ig').value,area:$('s_area').value});alert('Saved!')}
 </script>
 </body>
 </html>
